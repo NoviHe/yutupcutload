@@ -5,7 +5,7 @@
 
   <p>
     <strong>Partial YouTube &amp; Livestream VOD Clip Downloader</strong><br />
-    Unduh potongan klip tertentu dari video YouTube maupun siaran ulang livestream berdurasi panjang (misal 11 jam) tanpa mengunduh seluruh file video.
+    Pilih rentang waktu dari video YouTube atau siaran ulang livestream, lalu unduh klipnya tanpa mengunduh seluruh video.
   </p>
 
   <p>
@@ -16,6 +16,16 @@
     <img src="https://img.shields.io/badge/Platform-Windows_x64-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows x64" />
   </p>
 </div>
+
+---
+
+## Demo YutupCutLoad
+
+[![Poster demo YutupCutLoad yang membandingkan replay 11 jam dengan klip 25 detik](brag-output/brag.jpg)](brag-output/brag.mp4)
+
+Demo 21 detik ini memakai contoh siaran ulang berdurasi 11 jam untuk menunjukkan cara menandai **Start** dan **End**, menambahkan klip ke antrean, lalu mengunduh potongan 25 detik.
+
+[Buka video demo (MP4, 1080p)](brag-output/brag.mp4)
 
 ---
 

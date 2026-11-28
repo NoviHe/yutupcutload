@@ -4,3 +4,7 @@ src-tauri/target/
 bin/*.exe
 .DS_Store
 Thumbs.db
+
+/brag-output/*
+!/brag-output/brag.jpg
+!/brag-output/brag.mp4
