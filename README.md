@@ -21,11 +21,11 @@
 
 ## Demo YutupCutLoad
 
-[![Poster demo YutupCutLoad yang membandingkan replay 11 jam dengan klip 25 detik](brag-output/brag.jpg)](brag-output/brag.mp4)
+[![Animasi demo YutupCutLoad yang menunjukkan cara mengambil klip 25 detik dari replay 11 jam](brag-output/brag.gif)](brag-output/brag.mp4)
 
 Demo 21 detik ini memakai contoh siaran ulang berdurasi 11 jam untuk menunjukkan cara menandai **Start** dan **End**, menambahkan klip ke antrean, lalu mengunduh potongan 25 detik.
 
-[Buka video demo (MP4, 1080p)](brag-output/brag.mp4)
+[Buka video demo dengan audio (MP4, 1080p)](brag-output/brag.mp4)
 
 ---
 
