@@ -21,11 +21,13 @@ import {
   saveSettings,
 } from "./lib/tauriApi";
 import { formatTime } from "./lib/time";
-import { UrlBar } from "./components/UrlBar";
+import { UrlBar, type AppView } from "./components/UrlBar";
 import { VideoPreview } from "./components/VideoPreview";
 import { ClipBuilderTabs } from "./components/ClipBuilderTabs";
 import { QueuePanel } from "./components/QueuePanel";
 import { OutputSettingsBar } from "./components/OutputSettingsBar";
+import { DiscoverPanel } from "./components/DiscoverPanel";
+import { LiveRecorderPanel } from "./components/LiveRecorderPanel";
 
 const FALLBACK_SETTINGS: AppSettings = {
   outputDir: "",
@@ -40,9 +42,14 @@ const FALLBACK_SETTINGS: AppSettings = {
   customYtdlpPath: null,
   customFfmpegPath: null,
   preferHlsForVod: false,
+  twitchClientId: null,
+  twitchToken: null,
 };
 
 export default function App() {
+  const [activeView, setActiveView] = useState<AppView>("clipper");
+  const [liveUrlDraft, setLiveUrlDraft] = useState("");
+  const [isLiveRecording, setIsLiveRecording] = useState(false);
   const [url, setUrl] = useState("");
   const [isLoadingVideo, setIsLoadingVideo] = useState(false);
   const [video, setVideo] = useState<VideoMetadata | null>(null);
@@ -152,9 +159,13 @@ export default function App() {
     };
   }, []);
 
-  const handleLoadVideo = async () => {
-    const trimmed = url.trim();
+  const handleLoadVideo = async (overrideUrl?: string) => {
+    const trimmed = (overrideUrl ?? url).trim();
     if (!trimmed) return;
+    if (overrideUrl !== undefined) {
+      setUrl(overrideUrl);
+      setActiveView("clipper");
+    }
     setBannerError(null);
     setIsLoadingVideo(true);
     try {
@@ -286,9 +297,12 @@ export default function App() {
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#0d0f12] text-zinc-100">
       <UrlBar
+        activeView={activeView}
+        onViewChange={setActiveView}
+        isLiveRecording={isLiveRecording}
         url={url}
         onUrlChange={setUrl}
-        onLoadVideo={handleLoadVideo}
+        onLoadVideo={() => void handleLoadVideo()}
         isLoading={isLoadingVideo}
         envStatus={envStatus}
         onRecheckEnv={() => void refreshEnv()}
@@ -325,65 +339,81 @@ export default function App() {
         </div>
       )}
 
-      <main className="grid flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-12 lg:overflow-hidden">
-        {/* Left Column: Preview + Clip Builder */}
-        <div className="flex flex-col gap-3 lg:col-span-7 lg:overflow-y-auto lg:pr-0.5">
-          <VideoPreview
-            video={video}
-            currentTime={currentTime}
-            onTimeUpdate={setCurrentTime}
-            selectionStart={selectionStart}
-            selectionEnd={selectionEnd}
-            onSetStart={handleSetStart}
-            onSetEnd={handleSetEnd}
-            clips={clips}
-            seekRequest={seekRequest}
-          />
+      {activeView === "discover" ? (
+        <DiscoverPanel
+          onLoadUrl={(targetUrl) => void handleLoadVideo(targetUrl)}
+          onRecordLiveUrl={(targetUrl) => {
+            setLiveUrlDraft(targetUrl);
+            setActiveView("live");
+          }}
+        />
+      ) : activeView === "live" ? (
+        <LiveRecorderPanel
+          streamUrl={liveUrlDraft}
+          onStreamUrlChange={setLiveUrlDraft}
+          onRecordingStatusChange={setIsLiveRecording}
+        />
+      ) : (
+        <main className="grid flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-12 lg:overflow-hidden">
+          {/* Left Column: Preview + Clip Builder */}
+          <div className="flex flex-col gap-3 lg:col-span-7 lg:overflow-y-auto lg:pr-0.5">
+            <VideoPreview
+              video={video}
+              currentTime={currentTime}
+              onTimeUpdate={setCurrentTime}
+              selectionStart={selectionStart}
+              selectionEnd={selectionEnd}
+              onSetStart={handleSetStart}
+              onSetEnd={handleSetEnd}
+              clips={clips}
+              seekRequest={seekRequest}
+            />
 
-          <ClipBuilderTabs
-            video={video}
-            startInput={startInput}
-            endInput={endInput}
-            onStartInputChange={(val) => setStartInput(val)}
-            onEndInputChange={(val) => setEndInput(val)}
-            onAddClips={handleAddClips}
-            onSeekPreview={triggerSeek}
-            exportBulkText={exportBulkText}
-          />
-        </div>
+            <ClipBuilderTabs
+              video={video}
+              startInput={startInput}
+              endInput={endInput}
+              onStartInputChange={(val) => setStartInput(val)}
+              onEndInputChange={(val) => setEndInput(val)}
+              onAddClips={handleAddClips}
+              onSeekPreview={triggerSeek}
+              exportBulkText={exportBulkText}
+            />
+          </div>
 
-        {/* Right Column: Queue + Output Settings */}
-        <div className="flex flex-col gap-3 lg:col-span-5 lg:overflow-hidden">
-          <QueuePanel
-            clips={clips}
-            onStartAll={() => void handleStartAll()}
-            onCancelAll={() => void cancelAllClips()}
-            onCancelClip={(id) => void cancelClip(id)}
-            onRetryClip={(id) => void handleRetryClip(id)}
-            onRemoveClip={(id) =>
-              setClips((prev) => prev.filter((c) => c.id !== id))
-            }
-            onClearDone={() =>
-              setClips((prev) => prev.filter((c) => c.status !== "done"))
-            }
-            onUpdateClip={(id, patch) =>
-              setClips((prev) =>
-                prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
-              )
-            }
-            onJumpToClip={triggerSeek}
-          />
+          {/* Right Column: Queue + Output Settings */}
+          <div className="flex flex-col gap-3 lg:col-span-5 lg:overflow-hidden">
+            <QueuePanel
+              clips={clips}
+              onStartAll={() => void handleStartAll()}
+              onCancelAll={() => void cancelAllClips()}
+              onCancelClip={(id) => void cancelClip(id)}
+              onRetryClip={(id) => void handleRetryClip(id)}
+              onRemoveClip={(id) =>
+                setClips((prev) => prev.filter((c) => c.id !== id))
+              }
+              onClearDone={() =>
+                setClips((prev) => prev.filter((c) => c.status !== "done"))
+              }
+              onUpdateClip={(id, patch) =>
+                setClips((prev) =>
+                  prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
+                )
+              }
+              onJumpToClip={triggerSeek}
+            />
 
-          <OutputSettingsBar
-            settings={settings}
-            availableHeights={video?.availableHeights ?? []}
-            onChange={(next) => {
-              setSettings(next);
-              void saveSettings(next);
-            }}
-          />
-        </div>
-      </main>
+            <OutputSettingsBar
+              settings={settings}
+              availableHeights={video?.availableHeights ?? []}
+              onChange={(next) => {
+                setSettings(next);
+                void saveSettings(next);
+              }}
+            />
+          </div>
+        </main>
+      )}
     </div>
   );
 }

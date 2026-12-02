@@ -28,6 +28,8 @@ pub fn default_settings() -> AppSettings {
         custom_ytdlp_path: None,
         custom_ffmpeg_path: None,
         prefer_hls_for_vod: false,
+        twitch_client_id: None,
+        twitch_token: None,
     }
 }
 

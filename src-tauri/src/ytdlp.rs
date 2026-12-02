@@ -6,8 +6,8 @@ use serde_json::Value;
 use tokio::process::Command;
 
 use crate::models::{
-    AppSettings, AudioFormat, ChapterInfo, ClipInput, CookiesSource, CutMode, QualityPreset,
-    VideoContainer, VideoFormatSummary, VideoMetadata,
+    AppSettings, AudioFormat, ChapterInfo, ClipInput, CookiesSource, CutMode, HeatmapSegment,
+    QualityPreset, VideoContainer, VideoFormatSummary, VideoMetadata,
 };
 use crate::process::configure_background_command;
 use crate::splitter::format_timestamp;
@@ -27,7 +27,7 @@ pub fn output_extension(settings: &AppSettings) -> &'static str {
     }
 }
 
-fn push_common_auth_and_runtime_args(
+pub(crate) fn push_common_auth_and_runtime_args(
     args: &mut Vec<String>,
     settings: &AppSettings,
     use_node_js_runtime: bool,
@@ -209,6 +209,22 @@ pub async fn fetch_metadata(
         }
     }
 
+    let mut heatmap = Vec::new();
+    if let Some(arr) = val.get("heatmap").and_then(|v| v.as_array()) {
+        for seg in arr {
+            let start_time = seg.get("start_time").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            let end_time = seg.get("end_time").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            let value = seg.get("value").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            if end_time > start_time {
+                heatmap.push(HeatmapSegment {
+                    start_time,
+                    end_time,
+                    value,
+                });
+            }
+        }
+    }
+
     Ok(VideoMetadata {
         id,
         url: webpage_url,
@@ -221,6 +237,7 @@ pub async fn fetch_metadata(
         available_heights,
         formats,
         chapters,
+        heatmap,
     })
 }
 
@@ -379,6 +396,8 @@ mod tests {
             custom_ytdlp_path: None,
             custom_ffmpeg_path: None,
             prefer_hls_for_vod: false,
+            twitch_client_id: None,
+            twitch_token: None,
         }
     }
 

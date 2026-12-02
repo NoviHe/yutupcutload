@@ -5,12 +5,20 @@ import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import type {
   AppSettings,
   BulkParseResult,
+  ChatSpikeAnalysisResult,
   ClipInputPayload,
   ClipLogEvent,
   ClipProgressEvent,
   ClipStatusEvent,
   EnvironmentStatus,
   GeneratedClip,
+  LiveChatMessageEvent,
+  LiveSessionState,
+  LiveSpikeEvent,
+  LocalCutRequest,
+  LocalCutResult,
+  StreamSearchResponse,
+  TrendSearchResponse,
   VideoMetadata,
 } from "../types/clip";
 
@@ -71,6 +79,82 @@ export async function retryClip(jobId: string): Promise<void> {
   return invoke<void>("retry_clip", { jobId });
 }
 
+export async function discoverTrends(params: {
+  query: string;
+  hours?: number;
+  limit?: number;
+  forceRefresh?: boolean;
+}): Promise<TrendSearchResponse> {
+  return invoke<TrendSearchResponse>("discover_trends", {
+    query: params.query,
+    hours: params.hours,
+    limit: params.limit,
+    forceRefresh: params.forceRefresh ?? false,
+  });
+}
+
+export async function discoverStreams(params: {
+  query: string;
+  limit?: number;
+  includeKick?: boolean;
+  forceRefresh?: boolean;
+}): Promise<StreamSearchResponse> {
+  return invoke<StreamSearchResponse>("discover_streams", {
+    query: params.query,
+    limit: params.limit,
+    includeKick: params.includeKick ?? false,
+    forceRefresh: params.forceRefresh ?? false,
+  });
+}
+
+export async function analyzeVodChatSpikes(params: {
+  url: string;
+  durationSecs?: number;
+  prePadSecs?: number;
+  postPadSecs?: number;
+  minZScore?: number;
+  maxMoments?: number;
+}): Promise<ChatSpikeAnalysisResult> {
+  return invoke<ChatSpikeAnalysisResult>("analyze_vod_chat_spikes", {
+    url: params.url,
+    durationSecs: params.durationSecs,
+    prePadSecs: params.prePadSecs,
+    postPadSecs: params.postPadSecs,
+    minZScore: params.minZScore,
+    maxMoments: params.maxMoments,
+  });
+}
+
+export async function startLiveRecording(
+  url: string,
+  twitchChannel?: string
+): Promise<LiveSessionState> {
+  return invoke<LiveSessionState>("start_live_recording", {
+    url,
+    twitchChannel: twitchChannel?.trim() ? twitchChannel.trim() : null,
+  });
+}
+
+export async function stopLiveRecording(): Promise<LiveSessionState> {
+  return invoke<LiveSessionState>("stop_live_recording");
+}
+
+export async function getLiveSession(): Promise<LiveSessionState> {
+  return invoke<LiveSessionState>("get_live_session");
+}
+
+export async function addLiveBookmark(label?: string): Promise<LiveSpikeEvent> {
+  return invoke<LiveSpikeEvent>("add_live_bookmark", {
+    label: label?.trim() ? label.trim() : null,
+  });
+}
+
+export async function cutLocalClip(
+  request: LocalCutRequest
+): Promise<LocalCutResult> {
+  return invoke<LocalCutResult>("cut_local_clip", { request });
+}
+
 export async function pickOutputFolder(defaultPath?: string): Promise<string | null> {
   const result = await open({
     directory: true,
@@ -114,4 +198,22 @@ export async function onClipLog(
   handler: (payload: ClipLogEvent) => void
 ): Promise<UnlistenFn> {
   return listen<ClipLogEvent>("clip://log", (e) => handler(e.payload));
+}
+
+export async function onLiveStatus(
+  handler: (payload: LiveSessionState) => void
+): Promise<UnlistenFn> {
+  return listen<LiveSessionState>("live://status", (e) => handler(e.payload));
+}
+
+export async function onLiveChat(
+  handler: (payload: LiveChatMessageEvent) => void
+): Promise<UnlistenFn> {
+  return listen<LiveChatMessageEvent>("live://chat", (e) => handler(e.payload));
+}
+
+export async function onLiveSpike(
+  handler: (payload: LiveSpikeEvent) => void
+): Promise<UnlistenFn> {
+  return listen<LiveSpikeEvent>("live://spike", (e) => handler(e.payload));
 }

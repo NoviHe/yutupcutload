@@ -34,6 +34,14 @@ pub struct ChapterInfo {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct HeatmapSegment {
+    pub start_time: f64,
+    pub end_time: f64,
+    pub value: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct VideoMetadata {
     pub id: String,
     pub url: String,
@@ -46,6 +54,8 @@ pub struct VideoMetadata {
     pub available_heights: Vec<u32>,
     pub formats: Vec<VideoFormatSummary>,
     pub chapters: Vec<ChapterInfo>,
+    #[serde(default)]
+    pub heatmap: Vec<HeatmapSegment>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -108,6 +118,10 @@ pub struct AppSettings {
     pub custom_ytdlp_path: Option<String>,
     pub custom_ffmpeg_path: Option<String>,
     pub prefer_hls_for_vod: bool,
+    #[serde(default)]
+    pub twitch_client_id: Option<String>,
+    #[serde(default)]
+    pub twitch_token: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -193,4 +207,138 @@ pub struct BulkParseLineError {
 pub struct BulkParseResult {
     pub clips: Vec<GeneratedClip>,
     pub errors: Vec<BulkParseLineError>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrendItem {
+    pub platform: String,
+    pub id: String,
+    pub title: String,
+    pub channel: String,
+    pub url: String,
+    pub thumbnail: Option<String>,
+    pub views: u64,
+    pub age_hours: f64,
+    pub views_per_hour: f64,
+    pub duration_sec: f64,
+    pub has_heatmap: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrendSearchResponse {
+    pub query: String,
+    pub hours: f64,
+    pub cached: bool,
+    pub items: Vec<TrendItem>,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamItem {
+    pub platform: String,
+    pub channel: String,
+    pub title: String,
+    pub url: String,
+    pub viewers: u64,
+    pub live_for_secs: Option<u64>,
+    pub preview_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamSearchResponse {
+    pub query: String,
+    pub cached: bool,
+    pub items: Vec<StreamItem>,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatSpikeMoment {
+    pub start_secs: f64,
+    pub end_secs: f64,
+    pub peak_secs: f64,
+    pub score: f64,
+    pub message_count: usize,
+    pub hype_count: usize,
+    pub sample_messages: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatSpikeAnalysisResult {
+    pub total_messages: usize,
+    pub hype_messages: usize,
+    pub duration_secs: f64,
+    pub moments: Vec<ChatSpikeMoment>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LiveRecordingStatusKind {
+    Idle,
+    Recording,
+    Stopping,
+    Stopped,
+    Error,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveSpikeEvent {
+    pub id: String,
+    pub offset_secs: f64,
+    pub score: f64,
+    pub source: String,
+    pub label: String,
+    pub sample_messages: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveChatMessageEvent {
+    pub offset_secs: f64,
+    pub user: String,
+    pub text: String,
+    pub is_hype: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveSessionState {
+    pub session_id: Option<String>,
+    pub status: LiveRecordingStatusKind,
+    pub stream_url: Option<String>,
+    pub channel_login: Option<String>,
+    pub output_path: Option<String>,
+    pub chat_log_path: Option<String>,
+    pub elapsed_secs: f64,
+    pub irc_connected: bool,
+    pub irc_mode: Option<String>,
+    pub total_chat_messages: usize,
+    pub hype_chat_messages: usize,
+    pub spikes: Vec<LiveSpikeEvent>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalCutRequest {
+    pub source_path: String,
+    pub start_secs: f64,
+    pub end_secs: f64,
+    pub label: String,
+    pub vertical_1080x1920: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalCutResult {
+    pub output_path: String,
+    pub duration_secs: f64,
+    pub vertical: bool,
 }

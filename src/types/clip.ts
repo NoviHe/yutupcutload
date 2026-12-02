@@ -24,6 +24,12 @@ export interface ChapterInfo {
   endTime: number;
 }
 
+export interface HeatmapSegment {
+  startTime: number;
+  endTime: number;
+  value: number;
+}
+
 export interface VideoMetadata {
   id: string;
   url: string;
@@ -36,6 +42,7 @@ export interface VideoMetadata {
   availableHeights: number[];
   formats: VideoFormatSummary[];
   chapters: ChapterInfo[];
+  heatmap: HeatmapSegment[];
 }
 
 export type CutMode = "fast" | "precise";
@@ -64,6 +71,8 @@ export interface AppSettings {
   customYtdlpPath: string | null;
   customFfmpegPath: string | null;
   preferHlsForVod: boolean;
+  twitchClientId: string | null;
+  twitchToken: string | null;
 }
 
 export type ClipStatus =
@@ -141,4 +150,113 @@ export interface BulkParseLineError {
 export interface BulkParseResult {
   clips: GeneratedClip[];
   errors: BulkParseLineError[];
+}
+
+export interface TrendItem {
+  platform: string;
+  id: string;
+  title: string;
+  channel: string;
+  url: string;
+  thumbnail: string | null;
+  views: number;
+  ageHours: number;
+  viewsPerHour: number;
+  durationSec: number;
+  hasHeatmap: boolean;
+}
+
+export interface TrendSearchResponse {
+  query: string;
+  hours: number;
+  cached: boolean;
+  items: TrendItem[];
+  warnings: string[];
+}
+
+export interface StreamItem {
+  platform: string;
+  channel: string;
+  title: string;
+  url: string;
+  viewers: number;
+  liveForSecs: number | null;
+  previewUrl: string | null;
+}
+
+export interface StreamSearchResponse {
+  query: string;
+  cached: boolean;
+  items: StreamItem[];
+  warnings: string[];
+}
+
+export interface ChatSpikeMoment {
+  startSecs: number;
+  endSecs: number;
+  peakSecs: number;
+  score: number;
+  messageCount: number;
+  hypeCount: number;
+  sampleMessages: string[];
+}
+
+export interface ChatSpikeAnalysisResult {
+  totalMessages: number;
+  hypeMessages: number;
+  durationSecs: number;
+  moments: ChatSpikeMoment[];
+}
+
+export type LiveRecordingStatusKind =
+  | "idle"
+  | "recording"
+  | "stopping"
+  | "stopped"
+  | "error";
+
+export interface LiveSpikeEvent {
+  id: string;
+  offsetSecs: number;
+  score: number;
+  source: string;
+  label: string;
+  sampleMessages: string[];
+}
+
+export interface LiveChatMessageEvent {
+  offsetSecs: number;
+  user: string;
+  text: string;
+  isHype: boolean;
+}
+
+export interface LiveSessionState {
+  sessionId: string | null;
+  status: LiveRecordingStatusKind;
+  streamUrl: string | null;
+  channelLogin: string | null;
+  outputPath: string | null;
+  chatLogPath: string | null;
+  elapsedSecs: number;
+  ircConnected: boolean;
+  ircMode: string | null;
+  totalChatMessages: number;
+  hypeChatMessages: number;
+  spikes: LiveSpikeEvent[];
+  error: string | null;
+}
+
+export interface LocalCutRequest {
+  sourcePath: string;
+  startSecs: number;
+  endSecs: number;
+  label: string;
+  vertical1080x1920: boolean;
+}
+
+export interface LocalCutResult {
+  outputPath: string;
+  durationSecs: number;
+  vertical: boolean;
 }

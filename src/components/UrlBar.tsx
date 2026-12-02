@@ -1,7 +1,9 @@
 import { useState } from "react";
 import {
   CheckCircle2,
+  Compass,
   Loader2,
+  Radio,
   RefreshCw,
   Scissors,
   Settings,
@@ -11,7 +13,12 @@ import {
 import type { AppSettings, CookiesSource, EnvironmentStatus } from "../types/clip";
 import { pickFilePath } from "../lib/tauriApi";
 
+export type AppView = "clipper" | "discover" | "live";
+
 interface UrlBarProps {
+  activeView: AppView;
+  onViewChange: (view: AppView) => void;
+  isLiveRecording?: boolean;
   url: string;
   onUrlChange: (value: string) => void;
   onLoadVideo: () => void;
@@ -23,6 +30,9 @@ interface UrlBarProps {
 }
 
 export function UrlBar({
+  activeView,
+  onViewChange,
+  isLiveRecording = false,
   url,
   onUrlChange,
   onLoadVideo,
@@ -58,6 +68,48 @@ export function UrlBar({
             </h1>
             <p className="text-[11px] text-zinc-400">Partial YouTube & VOD Clipper</p>
           </div>
+        </div>
+
+        <div className="flex items-center rounded-lg border border-zinc-800 bg-[#0d0f12] p-0.5 text-xs">
+          <button
+            type="button"
+            onClick={() => onViewChange("clipper")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition ${
+              activeView === "clipper"
+                ? "bg-rose-600 text-white"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <Scissors className="h-3.5 w-3.5" />
+            Clipper
+          </button>
+          <button
+            type="button"
+            onClick={() => onViewChange("discover")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition ${
+              activeView === "discover"
+                ? "bg-rose-600 text-white"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <Compass className="h-3.5 w-3.5" />
+            Discover
+          </button>
+          <button
+            type="button"
+            onClick={() => onViewChange("live")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition ${
+              activeView === "live"
+                ? "bg-rose-600 text-white"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <Radio className="h-3.5 w-3.5" />
+            Live Studio
+            {isLiveRecording && (
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+            )}
+          </button>
         </div>
 
         <form
@@ -317,6 +369,37 @@ export function UrlBar({
                   </span>
                 </span>
               </label>
+
+              <div className="space-y-2 rounded-lg border border-zinc-800 bg-[#0d0f12] p-3">
+                <div>
+                  <span className="block font-medium text-zinc-200">
+                    Twitch Helix API (Opsional)
+                  </span>
+                  <span className="text-[11px] text-zinc-400">
+                    Kosongkan untuk memakai Twitch Web GraphQL tanpa API key.
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={draft.twitchClientId ?? ""}
+                    onChange={(e) =>
+                      setDraft({ ...draft, twitchClientId: e.target.value || null })
+                    }
+                    placeholder="Twitch Client ID"
+                    className="rounded-lg border border-zinc-700 bg-[#14171d] px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-500"
+                  />
+                  <input
+                    type="password"
+                    value={draft.twitchToken ?? ""}
+                    onChange={(e) =>
+                      setDraft({ ...draft, twitchToken: e.target.value || null })
+                    }
+                    placeholder="Twitch OAuth Token"
+                    className="rounded-lg border border-zinc-700 bg-[#14171d] px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-500"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="flex justify-end gap-2 border-t border-zinc-800 px-5 py-3">
